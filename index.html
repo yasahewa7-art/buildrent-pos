@@ -329,7 +329,7 @@
       return diff === 0 ? 1 : diff;
     }
 
-    function returnItem(rentalId, itemIdx) {
+        function returnItem(rentalId, itemIdx) {
       const rental = appData.rentals.find(r => r.id === rentalId);
       const item = rental.items[itemIdx];
       const retQty = parseInt(prompt(`ආපසු දෙන ප්‍රමාණය කීයද? (ඉතිරි: ${item.remainingQty})`, item.remainingQty));
@@ -340,23 +340,71 @@
       const eq = appData.equipment.find(e => e.id === item.eqId);
       if (eq) eq.availableQty += retQty;
 
+      const prevDeposit = rental.depositAmt || 0;
+      let deducted = 0, remDeposit = 0, balanceDue = 0;
+
+      if (prevDeposit >= billAmount) {
+        deducted = billAmount;
+        remDeposit = prevDeposit - billAmount;
+      } else {
+        deducted = prevDeposit;
+        balanceDue = billAmount - prevDeposit;
+      }
+
+      rental.depositAmt = remDeposit;
       item.remainingQty -= retQty;
       appData.totalBilled += billAmount;
-      if (rental.items.every(i => i.remainingQty === 0)) rental.status = "COMPLETED";
-      saveAppData();
 
+      const isAllReturned = rental.items.every(i => i.remainingQty === 0);
+      if (isAllReturned) rental.status = "COMPLETED";
+      saveAppData();
       document.getElementById('printContent').innerHTML = `
-        <div style="background:#f1f5f9;padding:6px;text-align:center;font-weight:bold;margin-bottom:8px;">කුලී බිල්පත (Rental Invoice)</div>
+        <div style="background:#f1f5f9;padding:8px;text-align:center;font-weight:bold;margin-bottom:10px;border:1px solid #cbd5e1;">
+          කුලී බිල්පත සහ තැන්පතු පියවීම (Settlement Invoice)
+        </div>
         <p><b>ඇණවුම් අංකය:</b> ${rental.id}</p>
         <p><b>පාරිභෝගිකයා:</b> ${rental.custName} (${rental.custPhone})</p>
         <p><b>වැඩබිම (Site):</b> ${rental.siteName}</p>
-        <p><b>උපකරණය:</b> ${item.name} (${retQty})</p>
-        <p><b>නිකුත් කළ දිනය:</b> ${item.issuedDate}</p>
-        <p><b>කුලී දින ගණන:</b> දින ${days}</p>
-        <p><b>දෛනික කුලිය:</b> රු. ${item.dailyRate}</p>
-        <p style="font-size:18px;font-weight:bold;margin-top:8px;">මුළු කුලී මුදල: රු. ${billAmount.toLocaleString()}</p>
-        <p style="font-size:12px;">(ඇප තැන්පතුව: රු. ${rental.depositAmt.toLocaleString()})</p>`;
-      if (confirm(`බිල: රු. ${billAmount.toLocaleString()}. Print කරන්නද?`)) window.print();
+        <p><b>ආපසු දුන් දිනය:</b> ${new Date().toLocaleDateString('si-LK')}</p>
+        <table style="width:100%;margin:10px 0;border-collapse:collapse;font-size:13px;">
+          <thead>
+            <tr style="background:#e2e8f0;">
+              <th style="padding:6px;text-align:left;border:1px solid #cbd5e1;">උපකරණය</th>
+              <th style="padding:6px;text-align:center;border:1px solid #cbd5e1;">ප්‍රමාණය</th>
+              <th style="padding:6px;text-align:center;border:1px solid #cbd5e1;">දින</th>
+              <th style="padding:6px;text-align:right;border:1px solid #cbd5e1;">දෛනික මිල</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding:6px;border:1px solid #cbd5e1;">${item.name}</td>
+              <td style="padding:6px;text-align:center;border:1px solid #cbd5e1;">${retQty}</td>
+              <td style="padding:6px;text-align:center;border:1px solid #cbd5e1;">${days}</td>
+              <td style="padding:6px;text-align:right;border:1px solid #cbd5e1;">රු. ${item.dailyRate}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="background:#f8fafc;padding:10px;border:1px solid #94a3b8;margin-top:10px;line-height:1.8;">
+          <p style="display:flex;justify-content:space-between;"><span>මුළු කුලී මුදල (Total Rent):</span> <b>රු. ${billAmount.toLocaleString()}</b></p>
+          <p style="display:flex;justify-content:space-between;"><span>තිබූ ඇප තැන්පතුව (Deposit):</span> <span>රු. ${prevDeposit.toLocaleString()}</span></p>
+          <p style="display:flex;justify-content:space-between;color:#b45309;"><span>තැන්පතුවෙන් අඩු කළ මුදල:</span> <span>- රු. ${deducted.toLocaleString()}</span></p>
+          <hr style="margin:6px 0;border:0;border-top:1px dashed #64748b;">
+          ${balanceDue > 0 
+            ? `<p style="display:flex;justify-content:space-between;font-size:16px;color:#dc2626;"><b>ගෙවිය යුතු ඉතිරි මුදල:</b> <b>රු. ${balanceDue.toLocaleString()}</b></p>`
+            : `<p style="display:flex;justify-content:space-between;font-size:16px;color:#059669;"><b>${isAllReturned ? 'ආපසු දිය යුතු තැන්පතුව (Refund):' : 'ඉතිරි තැන්පතු මුදල:'}</b> <b>රු. ${remDeposit.toLocaleString()}</b></p>`
+          }
+        </div>
+        <div style="margin-top:30px;display:flex;justify-content:space-between;font-size:12px;">
+          <div>...........................<br>අයකැමිගේ අත්සන</div>
+          <div>...........................<br>පාරිභෝගිකයාගේ අත්සන</div>
+        </div>
+      `;
+
+      const msg = balanceDue > 0 
+        ? `මුළු කුලිය: රු. ${billAmount.toLocaleString()}\nතැන්පතුව අඩු කළ පසු ගෙවිය යුතු මුදල: රු. ${balanceDue.toLocaleString()}\n\nබිල්පත Print කරන්නද?`
+        : `මුළු කුලිය: රු. ${billAmount.toLocaleString()}\nතැන්පතුවෙන් අඩු කළ පසු ඉතිරි තැන්පතුව: රු. ${remDeposit.toLocaleString()}\n\nබිල්පත Print කරන්නද?`;
+
+      if (confirm(msg)) window.print();
     }
 
     function renderSites() {
