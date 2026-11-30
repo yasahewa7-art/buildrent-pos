@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BuildRent POS</title>
+  <script src="https://tailwindcss.com"></script>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans Sinhala', sans-serif; }
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+  <header class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center shadow no-print">
+    <div>
+      <h1 class="text-xl font-bold text-amber-400">🏗️ BuildRent POS</h1>
+      <p class="text-xs text-slate-300">ඉදිකිරීම් උපකරණ කුලියට දීමේ සහ බිල්පත් පද්ධතිය</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <label class="text-sm text-slate-300">පරිශීලක මට්ටම:</label>
+      <select id="roleSelect" onchange="changeRole()" class="bg-slate-800 border border-slate-600 text-white px-3 py-1.5 rounded-lg text-sm">
+        <option value="OWNER">👑 හිමිකරු (Owner)</option>
+        <option value="ENTRY">📦 ගබඩා භාරකරු (Entry)</option>
+        <option value="BILLING">🧾 බිල්පත් අංශය (Billing)</option>
+      </select>
+    </div>
+  </header>
+
+  <nav class="bg-white border-b px-6 flex gap-2 shadow-sm no-print">
+    <button onclick="showTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-3 font-semibold text-blue-600 border-b-2 border-blue-600">📊 ප්‍රධාන පුවරුව</button>
+    <button onclick="showTab('issue')" id="tab-issue" class="tab-btn px-4 py-3 font-semibold text-slate-600">➕ බඩු නිකුත් කිරීම</button>
+    <button onclick="showTab('sites')" id="tab-sites" class="tab-btn px-4 py-3 font-semibold text-slate-600">🏗️ වැඩබිම් (Sites) සහ බිල්පත්</button>
+    <button onclick="showTab('inventory')" id="tab-inventory" class="tab-btn px-4 py-3 font-semibold text-slate-600">🛠️ උපකරණ තොගය</button>
+  </nav>
+
+  <main class="p-6 max-w-7xl mx-auto no-print">
+    <section id="sec-dashboard" class="tab-section">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-5 mb-6">
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-blue-600">
+          <p class="text-sm text-slate-500">දැනට කුලියට දී ඇති ඇණවුම්</p>
+          <p id="stat-active" class="text-2xl font-bold mt-1">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-emerald-600">
+          <p class="text-sm text-slate-500">දෛනික ඇස්තමේන්තුගත ආදායම</p>
+          <p id="stat-daily-rev" class="text-2xl font-bold mt-1 text-emerald-700">රු. 0</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-amber-500">
+          <p class="text-sm text-slate-500">සම්පූර්ණ බිල්පත් ආදායම</p>
+          <p id="stat-total-rev" class="text-2xl font-bold mt-1">රු. 0</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-purple-600">
+          <p class="text-sm text-slate-500">මුළු උපකරණ වර්ග</p>
+          <p id="stat-eq-types" class="text-2xl font-bold mt-1">0</p>
+        </div>
+      </div>
+      <div class="bg-white p-6 rounded-xl shadow-sm">
+        <h2 class="text-lg font-bold mb-4">වැඩබිම් (Sites) අනුව දැනට කුලියට දී ඇති සාරාංශය</h2>
+        <div id="dashboard-sites-list" class="space-y-3"></div>
+      </div>
+    </section>
+    <section id="sec-issue" class="tab-section hidden">
+      <div class="bg-white p-6 rounded-xl shadow-sm max-w-3xl mx-auto">
+        <h2 class="text-xl font-bold mb-4">නව උපකරණ තොගයක් නිකුත් කිරීම</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">පාරිභෝගිකයාගේ නම</label>
+            <input type="text" id="custName" placeholder="උදා: කමල් පෙරේරා" class="w-full border rounded-lg p-2.5">
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">දුරකථන අංකය</label>
+            <input type="text" id="custPhone" placeholder="0771234567" class="w-full border rounded-lg p-2.5">
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">ජාතික හැඳුනුම්පත් අංකය (NIC)</label>
+            <input type="text" id="custNic" placeholder="198512345678" class="w-full border rounded-lg p-2.5">
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">වැඩබිමේ නම (Site Name)</label>
+            <input type="text" id="siteName" placeholder="උදා: මාතර රෝහල් සයිට් එක" class="w-full border rounded-lg p-2.5">
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">නිකුත් කරන දිනය</label>
+            <input type="date" id="issueDate" class="w-full border rounded-lg p-2.5">
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">ඇප තැන්පතු මුදල (Deposit - රු.)</label>
+            <input type="number" id="depositAmt" value="0" class="w-full border rounded-lg p-2.5">
+          </div>
+        </div>
+
+        <hr class="my-4">
+        <h3 class="font-bold mb-2">උපකරණ තෝරන්න</h3>
+        <div class="flex gap-2 mb-4">
+          <select id="issueEqSelect" class="border rounded-lg p-2.5 flex-1"></select>
+          <input type="number" id="issueQty" placeholder="ප්‍රමාණය" min="1" class="border rounded-lg p-2.5 w-32">
+          <button onclick="addItemToCart()" class="bg-slate-800 text-white px-4 py-2.5 rounded-lg">+ එක් කරන්න</button>
+        </div>
+
+        <table class="w-full text-sm text-left mb-4 border">
+          <thead class="bg-slate-100">
+            <tr>
+              <th class="p-2">උපකරණය</th>
+              <th class="p-2">ප්‍රමාණය</th>
+              <th class="p-2">දෛනික කුලිය</th>
+              <th class="p-2">මුළු එකතුව</th>
+              <th class="p-2"></th>
+            </tr>
+          </thead>
+          <tbody id="cartTableBody"></tbody>
+        </table>
+
+        <button onclick="submitRental()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg">
+          ✅ බඩු නිකුත් කර පද්ධතියට ඇතුළත් කරන්න
+        </button>
+      </div>
+    </section>
+
+    <section id="sec-sites" class="tab-section hidden">
+      <div class="bg-white p-6 rounded-xl shadow-sm">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-bold">වැඩබිම් (Sites) අනුව ඇති උපකරණ සහ බිල්පත් සෑදීම</h2>
+          <input type="text" id="searchSite" onkeyup="renderSites()" placeholder="🔍 සයිට් එක සොයන්න..." class="border rounded-lg px-3 py-2 text-sm w-64">
+        </div>
+        <div id="sitesContainer" class="space-y-6"></div>
+      </div>
+    </section>
+    <section id="sec-inventory" class="tab-section hidden">
+      <div class="bg-white p-6 rounded-xl shadow-sm">
+        <h2 class="text-xl font-bold mb-4">ගබඩාවේ උපකරණ තොගය කළමනාකරණය</h2>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-6 bg-slate-50 p-4 rounded-lg border">
+          <input type="text" id="newEqName" placeholder="උපකරණයේ නම" class="border rounded-lg p-2">
+          <input type="number" id="newEqQty" placeholder="මුළු ප්‍රමාණය" class="border rounded-lg p-2">
+          <input type="number" id="newEqRate" placeholder="දෛනික කුලිය (රු.)" class="border rounded-lg p-2">
+          <button onclick="addNewEquipment()" class="bg-emerald-600 text-white font-semibold rounded-lg p-2">+ එක් කරන්න</button>
+        </div>
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b bg-slate-100 text-sm">
+              <th class="p-3">කේතය</th>
+              <th class="p-3">උපකරණය</th>
+              <th class="p-3">මුළු තොගය</th>
+              <th class="p-3">ගබඩාවේ ඉතිරි</th>
+              <th class="p-3">කුලියට දී ඇති</th>
+              <th class="p-3">දෛනික කුලිය</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryTableBody" class="divide-y text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="printArea" class="hidden print-only p-8 bg-white max-w-md mx-auto border">
+    <div class="text-center border-b pb-3 mb-3">
+      <h2 class="text-xl font-bold">BuildRent ඉදිකිරීම් උපකරණ</h2>
+      <p class="text-xs">කුලී බිල්පත (Rental Invoice)</p>
+    </div>
+    <div id="printContent" class="text-sm space-y-2"></div>
+    <div class="mt-6 pt-3 border-t text-center text-xs"><p>ස්තූතියි! නැවත පැමිණෙන්න.</p></div>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+    let appData = { equipment: [], rentals: [], totalBilled: 0 };
+    let currentCart = [];
+
+    async function loadAppData() {
+      appData = await ipcRenderer.invoke('get-data');
+      if (!appData.totalBilled) appData.totalBilled = 0;
+      document.getElementById('issueDate').valueAsDate = new Date();
+      refreshAllUI();
+    }
+
+    async function saveAppData() {
+      await ipcRenderer.invoke('save-data', appData);
+      refreshAllUI();
+    }
+
+    function showTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById('sec-' + tabName).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
+        btn.classList.add('text-slate-600');
+      });
+      const activeBtn = document.getElementById('tab-' + tabName);
+      activeBtn.classList.add('text-blue-600', 'border-b-2', 'border-blue-600');
+      activeBtn.classList.remove('text-slate-600');
+    }
+    function changeRole() {
+      const role = document.getElementById('roleSelect').value;
+      const invTab = document.getElementById('tab-inventory');
+      const dashTab = document.getElementById('tab-dashboard');
+      if (role === 'ENTRY') {
+        invTab.classList.add('hidden'); dashTab.classList.add('hidden'); showTab('issue');
+      } else if (role === 'BILLING') {
+        invTab.classList.add('hidden'); dashTab.classList.remove('hidden'); showTab('sites');
+      } else {
+        invTab.classList.remove('hidden'); dashTab.classList.remove('hidden'); showTab('dashboard');
+      }
+    }
+
+    function addNewEquipment() {
+      const name = document.getElementById('newEqName').value.trim();
+      const qty = parseInt(document.getElementById('newEqQty').value);
+      const rate = parseFloat(document.getElementById('newEqRate').value);
+      if (!name || !qty || !rate) return alert("සියලු විස්තර ඇතුළත් කරන්න!");
+      appData.equipment.push({
+        id: "EQ-" + (appData.equipment.length + 1).toString().padStart(2, '0'),
+        name, totalQty: qty, availableQty: qty, damagedQty: 0, dailyRate: rate
+      });
+      document.getElementById('newEqName').value = '';
+      document.getElementById('newEqQty').value = '';
+      document.getElementById('newEqRate').value = '';
+      saveAppData();
+    }
+
+    function addItemToCart() {
+      const eqId = document.getElementById('issueEqSelect').value;
+      const qty = parseInt(document.getElementById('issueQty').value);
+      const eq = appData.equipment.find(e => e.id === eqId);
+      if (!eq || !qty || qty <= 0) return alert("නිවැරදි ප්‍රමාණයක් දෙන්න!");
+      if (qty > eq.availableQty) return alert("ගබඩාවේ ප්‍රමාණය මදි!");
+      const existing = currentCart.find(c => c.eqId === eqId);
+      if (existing) existing.qty += qty;
+      else currentCart.push({ eqId: eq.id, name: eq.name, qty, dailyRate: eq.dailyRate });
+      document.getElementById('issueQty').value = '';
+      renderCart();
+    }
+
+    function renderCart() {
+      document.getElementById('cartTableBody').innerHTML = currentCart.map((item, idx) => `
+        <tr class="border-b">
+          <td class="p-2">${item.name}</td>
+          <td class="p-2 font-bold">${item.qty}</td>
+          <td class="p-2">රු. ${item.dailyRate}</td>
+          <td class="p-2">රු. ${item.qty * item.dailyRate}</td>
+          <td class="p-2"><button onclick="currentCart.splice(${idx},1);renderCart()" class="text-red-600">ඉවත්</button></td>
+        </tr>`).join('');
+    }
+
+    function submitRental() {
+      const custName = document.getElementById('custName').value.trim();
+      const custPhone = document.getElementById('custPhone').value.trim();
+      const custNic = document.getElementById('custNic').value.trim();
+      const siteName = document.getElementById('siteName').value.trim();
+      const issueDate = document.getElementById('issueDate').value;
+      const depositAmt = parseFloat(document.getElementById('depositAmt').value) || 0;
+      if (!custName || !siteName || currentCart.length === 0) return alert("විස්තර සම්පූර්ණ කරන්න!");
+
+      currentCart.forEach(item => {
+        const eq = appData.equipment.find(e => e.id === item.eqId);
+        if (eq) eq.availableQty -= item.qty;
+      });
+
+      appData.rentals.push({
+        id: "RNT-" + Date.now().toString().slice(-5),
+        custName, custPhone, custNic, siteName, depositAmt, status: "ACTIVE",
+        items: currentCart.map(c => ({ ...c, remainingQty: c.qty, issuedDate: issueDate }))
+      });
+
+      currentCart = [];
+      ['custName','custPhone','custNic','siteName'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('depositAmt').value = '0';
+      renderCart(); saveAppData(); alert("නිකුත් කිරීම සාර්ථකයි!"); showTab('sites');
+    }
+
+    function calcDays(dateStr) {
+      const diff = Math.ceil(Math.abs(new Date() - new Date(dateStr)) / (1000 * 60 * 60 * 24));
+      return diff === 0 ? 1 : diff;
+    }
+
+    function returnItem(rentalId, itemIdx) {
+      const rental = appData.rentals.find(r => r.id === rentalId);
+      const item = rental.items[itemIdx];
+      const retQty = parseInt(prompt(`ආපසු දෙන ප්‍රමාණය කීයද? (ඉතිරි: ${item.remainingQty})`, item.remainingQty));
+      if (!retQty || retQty <= 0 || retQty > item.remainingQty) return alert("වැරදි ප්‍රමාණයකි!");
+
+      const days = calcDays(item.issuedDate);
+      const billAmount = retQty * item.dailyRate * days;
+      const eq = appData.equipment.find(e => e.id === item.eqId);
+      if (eq) eq.availableQty += retQty;
+
+      item.remainingQty -= retQty;
+      appData.totalBilled += billAmount;
+      if (rental.items.every(i => i.remainingQty === 0)) rental.status = "COMPLETED";
+      saveAppData();
+
+      document.getElementById('printContent').innerHTML = `
+        <p><b>පාරිභෝගිකයා:</b> ${rental.custName}</p><p><b>වැඩබිම:</b> ${rental.siteName}</p>
+        <p><b>උපකරණය:</b> ${item.name} (${retQty})</p><p><b>දින ගණන:</b> දින ${days}</p>
+        <p class="text-lg font-bold">මුළු කුලිය: රු. ${billAmount.toLocaleString()}</p>`;
+      if (confirm(`බිල: රු. ${billAmount.toLocaleString()}. Print කරන්නද?`)) window.print();
+    }
+
+    function renderSites() {
+      const q = document.getElementById('searchSite').value.toLowerCase();
+      const active = appData.rentals.filter(r => r.status === "ACTIVE" && (r.siteName.toLowerCase().includes(q) || r.custName.toLowerCase().includes(q)));
+      document.getElementById('sitesContainer').innerHTML = active.map(r => `
+        <div class="border rounded-xl p-4 bg-slate-50">
+          <div class="flex justify-between border-b pb-2 mb-2">
+            <div><span class="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded">${r.siteName}</span> <b>${r.custName}</b> (${r.custPhone})</div>
+            <div class="font-bold text-emerald-700">තැන්පතුව: රු. ${r.depositAmt}</div>
+          </div>
+          <table class="w-full text-sm text-left bg-white border">
+            <thead class="bg-slate-200"><tr><th class="p-2">උපකරණය</th><th class="p-2">දිනය</th><th class="p-2">දින</th><th class="p-2">ඉතිරි</th><th class="p-2">ක්‍රියාමාර්ග</th></tr></thead>
+            <tbody>${r.items.map((i, idx) => i.remainingQty > 0 ? `
+              <tr class="border-t"><td class="p-2">${i.name}</td><td class="p-2">${i.issuedDate}</td><td class="p-2">දින ${calcDays(i.issuedDate)}</td>
+              <td class="p-2 font-bold text-blue-700">${i.remainingQty}</td>
+              <td class="p-2"><button onclick="returnItem('${r.id}',${idx})" class="bg-emerald-600 text-white px-2 py-1 rounded text-xs">ආපසු ගන්න / බිල</button></td></tr>` : '').join('')}
+            </tbody>
+          </table>
+        </div>`).join('') || '<p class="text-center text-slate-500">සක්‍රීය වැඩබිම් නොමැත.</p>';
+    }
+
+    function refreshAllUI() {
+      document.getElementById('issueEqSelect').innerHTML = appData.equipment.map(e => `<option value="${e.id}">${e.name} (ඉතිරි: ${e.availableQty})</option>`).join('');
+      document.getElementById('inventoryTableBody').innerHTML = appData.equipment.map(e => `
+        <tr><td class="p-3">${e.id}</td><td class="p-3 font-bold">${e.name}</td><td class="p-3">${e.totalQty}</td>
+        <td class="p-3 text-emerald-700 font-bold">${e.availableQty}</td><td class="p-3">${e.totalQty - e.availableQty}</td><td class="p-3">රු. ${e.dailyRate}</td></tr>`).join('');
+      const active = appData.rentals.filter(r => r.status === "ACTIVE");
+      let daily = 0; active.forEach(r => r.items.forEach(i => daily += i.remainingQty * i.dailyRate));
+      document.getElementById('stat-active').innerText = active.length;
+      document.getElementById('stat-daily-rev').innerText = "රු. " + daily.toLocaleString();
+      document.getElementById('stat-total-rev').innerText = "රු. " + (appData.totalBilled || 0).toLocaleString();
+      document.getElementById('stat-eq-types').innerText = appData.equipment.length;
+      document.getElementById('dashboard-sites-list').innerHTML = active.map(r => `
+        <div class="flex justify-between p-3 border rounded"><b>${r.siteName} (${r.custName})</b><span>${r.items.filter(i=>i.remainingQty>0).map(i=>`${i.name}: ${i.remainingQty}`).join(' | ')}</span></div>`).join('');
+      renderSites();
+    }
+    loadAppData();
+  </script>
+</body>
+</html>
