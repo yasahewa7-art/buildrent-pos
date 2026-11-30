@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BuildRent POS</title>
+  <title>BuildRent POS - ඉදිකිරීම් උපකරණ කළමනාකරණ පද්ධතිය</title>
   <script src="https://tailwindcss.com"></script>
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
@@ -16,7 +16,7 @@
 </head>
 <body class="bg-slate-100 text-slate-800">
 
-  <header class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center shadow no-print">
+  <header class="bg-slate-900 text-white px-6 py-4 flex flex-wrap justify-between items-center shadow no-print gap-3">
     <div>
       <h1 class="text-xl font-bold text-amber-400">🏗️ BuildRent POS</h1>
       <p class="text-xs text-slate-300">ඉදිකිරීම් උපකරණ කුලියට දීමේ සහ බිල්පත් පද්ධතිය</p>
@@ -31,7 +31,7 @@
     </div>
   </header>
 
-  <nav class="bg-white border-b px-6 flex gap-2 shadow-sm no-print">
+  <nav class="bg-white border-b px-6 flex flex-wrap gap-2 shadow-sm no-print">
     <button onclick="showTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-3 font-semibold text-blue-600 border-b-2 border-blue-600">📊 ප්‍රධාන පුවරුව</button>
     <button onclick="showTab('issue')" id="tab-issue" class="tab-btn px-4 py-3 font-semibold text-slate-600">➕ බඩු නිකුත් කිරීම</button>
     <button onclick="showTab('sites')" id="tab-sites" class="tab-btn px-4 py-3 font-semibold text-slate-600">🏗️ වැඩබිම් (Sites) සහ බිල්පත්</button>
@@ -114,7 +114,7 @@
           <tbody id="cartTableBody"></tbody>
         </table>
 
-        <button onclick="submitRental()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg">
+        <button onclick="submitRental()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg">
           ✅ බඩු නිකුත් කර පද්ධතියට ඇතුළත් කරන්න
         </button>
       </div>
@@ -122,7 +122,7 @@
 
     <section id="sec-sites" class="tab-section hidden">
       <div class="bg-white p-6 rounded-xl shadow-sm">
-        <div class="flex justify-between items-center mb-4">
+        <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
           <h2 class="text-xl font-bold">වැඩබිම් (Sites) අනුව ඇති උපකරණ සහ බිල්පත් සෑදීම</h2>
           <input type="text" id="searchSite" onkeyup="renderSites()" placeholder="🔍 සයිට් එක සොයන්න..." class="border rounded-lg px-3 py-2 text-sm w-64">
         </div>
@@ -165,19 +165,38 @@
   </div>
 
   <script>
-    const { ipcRenderer } = require('electron');
-    let appData = { equipment: [], rentals: [], totalBilled: 0 };
+    let ipcRenderer = null;
+    try { ipcRenderer = require('electron').ipcRenderer; } catch (e) {}
+
+    let appData = {
+      equipment: [
+        { id: "EQ-01", name: "Acrow Jack (ජැක්)", totalQty: 200, availableQty: 200, damagedQty: 0, dailyRate: 30 },
+        { id: "EQ-02", name: "GI Pipe 10ft (පයිප්ප)", totalQty: 150, availableQty: 150, damagedQty: 0, dailyRate: 25 },
+        { id: "EQ-03", name: "Concrete Mixer (මික්සර්)", totalQty: 5, availableQty: 5, damagedQty: 0, dailyRate: 3500 }
+      ],
+      rentals: [],
+      totalBilled: 0
+    };
     let currentCart = [];
 
     async function loadAppData() {
-      appData = await ipcRenderer.invoke('get-data');
+      if (ipcRenderer) {
+        appData = await ipcRenderer.invoke('get-data');
+      } else {
+        const saved = localStorage.getItem('buildrent_demo_data');
+        if (saved) appData = JSON.parse(saved);
+      }
       if (!appData.totalBilled) appData.totalBilled = 0;
       document.getElementById('issueDate').valueAsDate = new Date();
       refreshAllUI();
     }
 
     async function saveAppData() {
-      await ipcRenderer.invoke('save-data', appData);
+      if (ipcRenderer) {
+        await ipcRenderer.invoke('save-data', appData);
+      } else {
+        localStorage.setItem('buildrent_demo_data', JSON.stringify(appData));
+      }
       refreshAllUI();
     }
 
@@ -303,7 +322,7 @@
       const active = appData.rentals.filter(r => r.status === "ACTIVE" && (r.siteName.toLowerCase().includes(q) || r.custName.toLowerCase().includes(q)));
       document.getElementById('sitesContainer').innerHTML = active.map(r => `
         <div class="border rounded-xl p-4 bg-slate-50">
-          <div class="flex justify-between border-b pb-2 mb-2">
+          <div class="flex flex-wrap justify-between border-b pb-2 mb-2 gap-2">
             <div><span class="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded">${r.siteName}</span> <b>${r.custName}</b> (${r.custPhone})</div>
             <div class="font-bold text-emerald-700">තැන්පතුව: රු. ${r.depositAmt}</div>
           </div>
