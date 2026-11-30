@@ -40,7 +40,7 @@
     .badge { background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; }
     @media print {
       .no-print { display: none !important; }
-      .print-only { display: block !important; padding: 20px; border: 1px solid #000; max-width: 400px; margin: auto; }
+      .print-only { display: block !important; padding: 20px; border: 1px solid #000; max-width: 420px; margin: auto; }
     }
   </style>
 </head>
@@ -115,7 +115,7 @@
           <thead><tr><th>උපකරණය</th><th>ප්‍රමාණය</th><th>දෛනික කුලිය</th><th>මුළු එකතුව</th><th></th></tr></thead>
           <tbody id="cartTableBody"></tbody>
         </table>
-        <button onclick="submitRental()" class="btn btn-blue">✅ බඩු නිකුත් කර පද්ධතියට ඇතුළත් කරන්න</button>
+        <button onclick="submitRental()" class="btn btn-blue">✅ බඩු නිකුත් කර බිල්පත සාදන්න</button>
       </div>
     </section>
     <section id="sec-sites" class="tab-section hidden">
@@ -148,9 +148,9 @@
   <div id="printArea" class="hidden print-only">
     <div style="text-align: center; border-bottom: 1px solid #000; padding-bottom: 10px; margin-bottom: 10px;">
       <h2>BuildRent ඉදිකිරීම් උපකරණ</h2>
-      <p style="font-size: 12px;">කුලී බිල්පත (Rental Invoice)</p>
+      <p style="font-size: 12px;">ඉදිකිරීම් උපකරණ කුලියට දීමේ මධ්‍යස්ථානය</p>
     </div>
-    <div id="printContent" style="line-height: 1.8; font-size: 14px;"></div>
+    <div id="printContent" style="line-height: 1.7; font-size: 13px;"></div>
     <div style="margin-top: 20px; border-top: 1px solid #000; padding-top: 10px; text-align: center; font-size: 12px;">ස්තූතියි! නැවත පැමිණෙන්න.</div>
   </div>
 
@@ -239,10 +239,15 @@
 
     function renderCart() {
       document.getElementById('cartTableBody').innerHTML = currentCart.map((item, idx) => `
-        <tr><td>${item.name}</td><td><b>${item.qty}</b></td><td>රු. ${item.dailyRate}</td><td>රු. ${item.qty * item.dailyRate}</td>
-        <td><button onclick="currentCart.splice(${idx},1);renderCart()" class="btn btn-red">ඉවත්</button></td></tr>`).join('');
+        <tr>
+          <td>${item.name}</td>
+          <td><b>${item.qty}</b></td>
+          <td>රු. ${item.dailyRate}</td>
+          <td>රු. ${item.qty * item.dailyRate}</td>
+          <td><button onclick="currentCart.splice(${idx},1);renderCart()" class="btn btn-red">ඉවත්</button></td>
+        </tr>`
+      ).join('');
     }
-
     function submitRental() {
       const custName = document.getElementById('custName').value.trim();
       const custPhone = document.getElementById('custPhone').value.trim();
@@ -257,16 +262,52 @@
         if (eq) eq.availableQty -= item.qty;
       });
 
+      const orderId = "RNT-" + Date.now().toString().slice(-5);
+      const itemsCopy = currentCart.map(c => ({ ...c, remainingQty: c.qty, issuedDate: issueDate }));
+
       appData.rentals.push({
-        id: "RNT-" + Date.now().toString().slice(-5),
-        custName, custPhone, custNic, siteName, depositAmt, status: "ACTIVE",
-        items: currentCart.map(c => ({ ...c, remainingQty: c.qty, issuedDate: issueDate }))
+        id: orderId, custName, custPhone, custNic, siteName, depositAmt, status: "ACTIVE",
+        items: itemsCopy
       });
+
+      let dailyTotal = 0;
+      const itemsHtml = itemsCopy.map(i => {
+        dailyTotal += (i.qty * i.dailyRate);
+        return `<tr>
+          <td style="padding:4px;border-bottom:1px solid #ddd;">${i.name}</td>
+          <td style="padding:4px;border-bottom:1px solid #ddd;text-align:center;">${i.qty}</td>
+          <td style="padding:4px;border-bottom:1px solid #ddd;text-align:right;">රු. ${i.dailyRate}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('printContent').innerHTML = `
+        <div style="background:#f1f5f9;padding:6px;text-align:center;font-weight:bold;margin-bottom:8px;">බඩු නිකුත් කිරීමේ කුවිතාන්සිය (Gate Pass)</div>
+        <p><b>ඇණවුම් අංකය:</b> ${orderId}</p>
+        <p><b>නිකුත් කළ දිනය:</b> ${issueDate}</p>
+        <p><b>පාරිභෝගිකයා:</b> ${custName} (${custPhone})</p>
+        <p><b>NIC අංකය:</b> ${custNic || '-'}</p>
+        <p><b>වැඩබිම (Site):</b> ${siteName}</p>
+        <table style="width:100%;margin-top:8px;border-collapse:collapse;font-size:12px;">
+          <thead><tr style="background:#e2e8f0;"><th style="padding:4px;text-align:left;">උපකරණය</th><th style="padding:4px;text-align:center;">ප්‍රමාණය</th><th style="padding:4px;text-align:right;">දෛනික මිල</th></tr></thead>
+          <tbody>${itemsHtml}</tbody>
+        </table>
+        <p style="margin-top:10px;"><b>මුළු දෛනික කුලිය:</b> රු. ${dailyTotal.toLocaleString()}</p>
+        <p><b>ලබාගත් ඇප තැන්පතුව:</b> රු. ${depositAmt.toLocaleString()}</p>
+        <div style="margin-top:25px;display:flex;justify-content:space-between;font-size:12px;">
+          <div>...........................<br>නිකුත් කළ අයගේ අත්සන</div>
+          <div>...........................<br>පාරිභෝගිකයාගේ අත්සන</div>
+        </div>
+      `;
 
       currentCart = [];
       ['custName','custPhone','custNic','siteName'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('depositAmt').value = '0';
-      renderCart(); saveAppData(); alert("නිකුත් කිරීම සාර්ථකයි!"); showTab('sites');
+      renderCart(); saveAppData();
+
+      if (confirm("උපකරණ සාර්ථකව නිකුත් කරන ලදී! නිකුත් කිරීමේ බිල්පත (Gate Pass) Print කරන්නද?")) {
+        window.print();
+      }
+      showTab('sites');
     }
 
     function calcDays(dateStr) {
@@ -291,9 +332,16 @@
       saveAppData();
 
       document.getElementById('printContent').innerHTML = `
-        <p><b>පාරිභෝගිකයා:</b> ${rental.custName}</p><p><b>වැඩබිම:</b> ${rental.siteName}</p>
-        <p><b>උපකරණය:</b> ${item.name} (${retQty})</p><p><b>දින ගණන:</b> දින ${days}</p>
-        <p style="font-size:18px;font-weight:bold;">මුළු කුලිය: රු. ${billAmount.toLocaleString()}</p>`;
+        <div style="background:#f1f5f9;padding:6px;text-align:center;font-weight:bold;margin-bottom:8px;">කුලී බිල්පත (Rental Invoice)</div>
+        <p><b>ඇණවුම් අංකය:</b> ${rental.id}</p>
+        <p><b>පාරිභෝගිකයා:</b> ${rental.custName} (${rental.custPhone})</p>
+        <p><b>වැඩබිම (Site):</b> ${rental.siteName}</p>
+        <p><b>උපකරණය:</b> ${item.name} (${retQty})</p>
+        <p><b>නිකුත් කළ දිනය:</b> ${item.issuedDate}</p>
+        <p><b>කුලී දින ගණන:</b> දින ${days}</p>
+        <p><b>දෛනික කුලිය:</b> රු. ${item.dailyRate}</p>
+        <p style="font-size:18px;font-weight:bold;margin-top:8px;">මුළු කුලී මුදල: රු. ${billAmount.toLocaleString()}</p>
+        <p style="font-size:12px;">(ඇප තැන්පතුව: රු. ${rental.depositAmt.toLocaleString()})</p>`;
       if (confirm(`බිල: රු. ${billAmount.toLocaleString()}. Print කරන්නද?`)) window.print();
     }
 
@@ -316,24 +364,41 @@
           </table>
         </div>`).join('') || '<p style="text-align:center;color:#64748b;">සක්‍රීය වැඩබිම් නොමැත.</p>';
     }
-
     function refreshAllUI() {
-      document.getElementById('issueEqSelect').innerHTML = appData.equipment.map(e => `<option value="${e.id}">${e.name} (ඉතිරි: ${e.availableQty})</option>`).join('');
+      document.getElementById('issueEqSelect').innerHTML = appData.equipment.map(e =>
+        `<option value="${e.id}">${e.name} (ඉතිරි: ${e.availableQty})</option>`
+      ).join('');
+
       document.getElementById('inventoryTableBody').innerHTML = appData.equipment.map(e => `
-        <tr><td>${e.id}</td><td><b>${e.name}</b></td><td>${e.totalQty}</td>
-        <td style="color:#059669;font-weight:bold;">${e.availableQty}</td><td>${e.totalQty - e.availableQty}</td><td>රු. ${e.dailyRate}</td></tr>`).join('');
+        <tr>
+          <td>${e.id}</td>
+          <td><b>${e.name}</b></td>
+          <td>${e.totalQty}</td>
+          <td style="color:#059669;font-weight:bold;">${e.availableQty}</td>
+          <td>${e.totalQty - e.availableQty}</td>
+          <td>රු. ${e.dailyRate}</td>
+        </tr>`
+      ).join('');
+
       const active = appData.rentals.filter(r => r.status === "ACTIVE");
-      let daily = 0; active.forEach(r => r.items.forEach(i => daily += i.remainingQty * i.dailyRate));
+      let daily = 0;
+      active.forEach(r => r.items.forEach(i => daily += i.remainingQty * i.dailyRate));
+
       document.getElementById('stat-active').innerText = active.length;
       document.getElementById('stat-daily-rev').innerText = "රු. " + daily.toLocaleString();
       document.getElementById('stat-total-rev').innerText = "රු. " + (appData.totalBilled || 0).toLocaleString();
       document.getElementById('stat-eq-types').innerText = appData.equipment.length;
+
       document.getElementById('dashboard-sites-list').innerHTML = active.map(r => `
         <div style="display:flex;justify-content:space-between;padding:12px;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:8px;">
-          <b>${r.siteName} (${r.custName})</b><span>${r.items.filter(i=>i.remainingQty>0).map(i=>`${i.name}: ${i.remainingQty}`).join(' | ')}</span>
-        </div>`).join('') || '<p style="color:#64748b;font-size:14px;">දැනට කුලියට දී ඇති වැඩබිම් නොමැත.</p>';
+          <b>${r.siteName} (${r.custName})</b>
+          <span>${r.items.filter(i => i.remainingQty > 0).map(i => `${i.name}: ${i.remainingQty}`).join(' | ')}</span>
+        </div>`
+      ).join('') || '<p style="color:#64748b;font-size:14px;">දැනට කුලියට දී ඇති වැඩබිම් නොමැත.</p>';
+
       renderSites();
     }
+
     loadAppData();
   </script>
 </body>
