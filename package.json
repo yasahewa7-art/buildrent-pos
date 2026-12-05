@@ -1,11 +1,13 @@
 {
   "name": "buildrent-pos",
   "version": "1.0.0",
-  "description": "Construction Equipment Rental POS & Billing System",
+  "description": "Construction Equipment Rental POS & Billing System by NUVIA Labs (074 251 0522)",
   "main": "main.js",
+  "author": "NUVIA Labs - 074 251 0522",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --win portable"
+    "build": "electron-builder --win",
+    "dist": "electron-builder --win"
   },
   "devDependencies": {
     "electron": "^31.0.0",
@@ -14,8 +16,20 @@
   "build": {
     "appId": "com.yasahewa.buildrent",
     "productName": "BuildRent POS",
+    "copyright": "Copyright © 2026 NUVIA Labs | Tel: 074 251 0522",
     "win": {
-      "target": "portable"
+      "target": "nsis",
+      "icon": "icon.ico",
+      "publisherName": "NUVIA Labs (074 251 0522)"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "installerHeaderIcon": "icon.ico",
+      "shortcutName": "BuildRent POS"
     }
   }
 }
