@@ -6,8 +6,8 @@
   "author": "NUVIA Labs - 074 251 0522",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --win",
-    "dist": "electron-builder --win"
+    "build": "electron-builder --win --publish never",
+    "dist": "electron-builder --win --publish never"
   },
   "devDependencies": {
     "electron": "^31.0.0",
