@@ -1,7 +1,7 @@
 {
   "name": "thulhiriya-construction-pos",
   "version": "1.0.0",
-  "description": "Construction Equipment Rental POS & Billing System by NUVIA Labs (074 251 0522)",
+  "description": "Thulhiriya Construction (Pvt) Ltd - Equipment Rental POS & Billing System by NUVIA Labs (074 251 0522)",
   "main": "main.js",
   "author": "NUVIA Labs - 074 251 0522",
   "scripts": {
@@ -15,7 +15,7 @@
   },
   "build": {
     "appId": "com.yasahewa.buildrent",
-    "productName": "BuildRent POS",
+    "productName": "Thulhiriya Construction (Pvt) Ltd",
     "copyright": "Copyright © 2026 NUVIA Labs | Tel: 074 251 0522",
     "win": {
       "target": "nsis",
@@ -29,7 +29,7 @@
       "installerIcon": "icon.ico",
       "uninstallerIcon": "icon.ico",
       "installerHeaderIcon": "icon.ico",
-      "shortcutName": "BuildRent POS"
+      "shortcutName": "Thulhiriya Construction (Pvt) Ltd"
     }
   }
 }
