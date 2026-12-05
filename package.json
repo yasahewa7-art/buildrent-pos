@@ -19,16 +19,16 @@
     "copyright": "Copyright © 2026 NUVIA Labs | Tel: 074 251 0522",
     "win": {
       "target": "nsis",
-      "icon": "icon.png",
+      "icon": "icon.ico",
       "publisherName": "NUVIA Labs (074 251 0522)"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "installerIcon": "icon.png",
-      "uninstallerIcon": "icon.png",
-      "installerHeaderIcon": "icon.png",
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "installerHeaderIcon": "icon.ico",
       "shortcutName": "BuildRent POS"
     }
   }
