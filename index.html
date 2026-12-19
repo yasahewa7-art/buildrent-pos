@@ -38,7 +38,8 @@
     th { background-color: #f8fafc; font-weight: 700; }
     .site-box { border: 1px solid #cbd5e1; background: #f8fafc; padding: 16px; border-radius: 12px; margin-bottom: 16px; }
     .badge { background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; }
-       @media print {
+    .sync-badge { font-size: 12px; padding: 4px 10px; border-radius: 20px; background: #1e293b; border: 1px solid #475569; margin-right: 12px; }
+    @media print {
       @page { size: A5 portrait; margin: 8mm; }
       body { background: white !important; margin: 0; padding: 0; }
       .no-print { display: none !important; }
@@ -55,7 +56,6 @@
       .print-only h2 { font-size: 22px !important; }
       .print-only table th, .print-only table td { padding: 8px !important; font-size: 13px !important; }
     }
-
   </style>
 </head>
 <body>
@@ -64,8 +64,9 @@
       <h1>🏗️ Thulhiriya Construction (Pvt) Ltd</h1>
       <p>ඉදිකිරීම් උපකරණ කුලියට දීමේ සහ බිල්පත් පද්ධතිය</p>
     </div>
-    <div>
-      <label style="font-size: 13px; margin-right: 8px;">පරිශීලක මට්ටම:</label>
+    <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
+      <span id="syncStatus" class="sync-badge">🟡 සම්බන්ධ වෙමින්...</span>
+      <label style="font-size: 13px;">පරිශීලක මට්ටම:</label>
       <select id="roleSelect" onchange="changeRole()">
         <option value="OWNER">👑 හිමිකරු (Owner)</option>
         <option value="ENTRY">📦 ගබඩා භාරකරු (Entry)</option>
@@ -132,6 +133,7 @@
         <button onclick="submitRental()" class="btn btn-blue">✅ බඩු නිකුත් කර බිල්පත සාදන්න</button>
       </div>
     </section>
+
     <section id="sec-sites" class="tab-section hidden">
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
@@ -161,16 +163,32 @@
 
   <div id="printArea" class="hidden print-only">
     <div style="text-align: center; border-bottom: 1px solid #000; padding-bottom: 10px; margin-bottom: 10px;">
-      <h2>BuildRent ඉදිකිරීම් උපකරණ</h2>
+      <h2>Thulhiriya Construction (Pvt) Ltd</h2>
       <p style="font-size: 12px;">ඉදිකිරීම් උපකරණ කුලියට දීමේ මධ්‍යස්ථානය</p>
     </div>
     <div id="printContent" style="line-height: 1.7; font-size: 13px;"></div>
     <div style="margin-top: 20px; border-top: 1px solid #000; padding-top: 10px; text-align: center; font-size: 12px;">ස්තූතියි! නැවත පැමිණෙන්න.</div>
   </div>
 
-  <script>
-    let ipcRenderer = null;
-    try { ipcRenderer = require('electron').ipcRenderer; } catch (e) {}
+  <script type="module">
+        const BASE_URL = "https://www." + "gstatic" + ".com/firebasejs/10.12.2/";
+    const { initializeApp } = await import(BASE_URL + "firebase-app.js");
+    const { getFirestore, doc, setDoc, onSnapshot } = await import(BASE_URL + "firebase-firestore.js");
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDccExred0gbP53zuzXUKn86l70esyrhHBU",
+      authDomain: "buildrent-pos." + "firebaseapp.com",
+
+      projectId: "buildrent-pos",
+      storageBucket: "buildrent-pos.firebasestorage.app",
+      messagingSenderId: "416890585995",
+      appId: "1:416890585995:web:fb41a5cc224db62083e58e",
+      measurementId: "G-ZQHJ7FWWR6"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const dataDocRef = doc(db, "pos_system", "main_data");
 
     let appData = {
       equipment: [
@@ -183,34 +201,54 @@
     };
     let currentCart = [];
 
-    async function loadAppData() {
-      if (ipcRenderer) {
-        appData = await ipcRenderer.invoke('get-data');
-      } else {
-        const saved = localStorage.getItem('buildrent_demo_data');
-        if (saved) appData = JSON.parse(saved);
-      }
-      if (!appData.totalBilled) appData.totalBilled = 0;
+    function loadAppData() {
       document.getElementById('issueDate').valueAsDate = new Date();
-      refreshAllUI();
+      
+      onSnapshot(dataDocRef, async (docSnap) => {
+        const badge = document.getElementById('syncStatus');
+        if (docSnap.exists()) {
+          appData = docSnap.data();
+          if (!appData.equipment) appData.equipment = [];
+          if (!appData.rentals) appData.rentals = [];
+          if (!appData.totalBilled) appData.totalBilled = 0;
+          badge.innerHTML = "🟢 Online (Firebase Connected)";
+          badge.style.color = "#4ade80";
+          refreshAllUI();
+        } else {
+          await saveAppData();
+        }
+      }, (error) => {
+        console.error("Firebase Sync Error:", error);
+        const badge = document.getElementById('syncStatus');
+        badge.innerHTML = "🔴 Offline / Error";
+        badge.style.color = "#f87171";
+        refreshAllUI();
+      });
     }
 
     async function saveAppData() {
-      if (ipcRenderer) {
-        await ipcRenderer.invoke('save-data', appData);
-      } else {
-        localStorage.setItem('buildrent_demo_data', JSON.stringify(appData));
+      const badge = document.getElementById('syncStatus');
+      badge.innerHTML = "🟡 Saving...";
+      badge.style.color = "#fbbf24";
+      try {
+        await setDoc(dataDocRef, appData);
+        badge.innerHTML = "🟢 Online (Saved)";
+        badge.style.color = "#4ade80";
+      } catch (e) {
+        console.error("Save error:", e);
+        alert("දත්ත Save වීමේ දෝෂයකි! අන්තර්ජාල සම්බන්ධතාවය පරීක්ෂා කරන්න.");
       }
       refreshAllUI();
     }
 
-    function showTab(tabName) {
+    window.showTab = function(tabName) {
       document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
       document.getElementById('sec-' + tabName).classList.remove('hidden');
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
       document.getElementById('tab-' + tabName).classList.add('active');
     }
-    function changeRole() {
+
+    window.changeRole = function() {
       const role = document.getElementById('roleSelect').value;
       const invTab = document.getElementById('tab-inventory');
       const dashTab = document.getElementById('tab-dashboard');
@@ -223,7 +261,7 @@
       }
     }
 
-    function addNewEquipment() {
+    window.addNewEquipment = function() {
       const name = document.getElementById('newEqName').value.trim();
       const qty = parseInt(document.getElementById('newEqQty').value);
       const rate = parseFloat(document.getElementById('newEqRate').value);
@@ -238,7 +276,7 @@
       saveAppData();
     }
 
-    function addItemToCart() {
+    window.addItemToCart = function() {
       const eqId = document.getElementById('issueEqSelect').value;
       const qty = parseInt(document.getElementById('issueQty').value);
       const eq = appData.equipment.find(e => e.id === eqId);
@@ -251,6 +289,11 @@
       renderCart();
     }
 
+    window.removeFromCart = function(idx) {
+      currentCart.splice(idx, 1);
+      renderCart();
+    }
+
     function renderCart() {
       document.getElementById('cartTableBody').innerHTML = currentCart.map((item, idx) => `
         <tr>
@@ -258,11 +301,11 @@
           <td><b>${item.qty}</b></td>
           <td>රු. ${item.dailyRate}</td>
           <td>රු. ${item.qty * item.dailyRate}</td>
-          <td><button onclick="currentCart.splice(${idx},1);renderCart()" class="btn btn-red">ඉවත්</button></td>
+          <td><button onclick="removeFromCart(${idx})" class="btn btn-red">ඉවත්</button></td>
         </tr>`
       ).join('');
     }
-    function submitRental() {
+    window.submitRental = function() {
       const custName = document.getElementById('custName').value.trim();
       const custPhone = document.getElementById('custPhone').value.trim();
       const custNic = document.getElementById('custNic').value.trim();
@@ -316,7 +359,8 @@
       currentCart = [];
       ['custName','custPhone','custNic','siteName'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('depositAmt').value = '0';
-      renderCart(); saveAppData();
+      renderCart(); 
+      saveAppData();
 
       if (confirm("උපකරණ සාර්ථකව නිකුත් කරන ලදී! නිකුත් කිරීමේ බිල්පත (Gate Pass) Print කරන්නද?")) {
         window.print();
@@ -329,7 +373,7 @@
       return diff === 0 ? 1 : diff;
     }
 
-        function returnItem(rentalId, itemIdx) {
+    window.returnItem = function(rentalId, itemIdx) {
       const rental = appData.rentals.find(r => r.id === rentalId);
       const item = rental.items[itemIdx];
       const retQty = parseInt(prompt(`ආපසු දෙන ප්‍රමාණය කීයද? (ඉතිරි: ${item.remainingQty})`, item.remainingQty));
@@ -407,7 +451,7 @@
       if (confirm(msg)) window.print();
     }
 
-    function renderSites() {
+    window.renderSites = function() {
       const q = document.getElementById('searchSite').value.toLowerCase();
       const active = appData.rentals.filter(r => r.status === "ACTIVE" && (r.siteName.toLowerCase().includes(q) || r.custName.toLowerCase().includes(q)));
       document.getElementById('sitesContainer').innerHTML = active.map(r => `
@@ -426,6 +470,7 @@
           </table>
         </div>`).join('') || '<p style="text-align:center;color:#64748b;">සක්‍රීය වැඩබිම් නොමැත.</p>';
     }
+
     function refreshAllUI() {
       document.getElementById('issueEqSelect').innerHTML = appData.equipment.map(e =>
         `<option value="${e.id}">${e.name} (ඉතිරි: ${e.availableQty})</option>`
