@@ -120,11 +120,28 @@
     </div>
   </div>
 
-  <div id="sec-return" class="container hidden no-print">
+   <div id="sec-return" class="container hidden no-print">
+    <button id="btnReopenLastBill" onclick="reopenLastBill()" class="btn hidden" style="background:#0f172a; color:#fbbf24; margin-bottom:12px; font-size:14px;">
+      📄 අවසන් බිල්පත නැවත බලන්න (Print / WhatsApp)
+    </button>
     <div class="form-group">
       <input type="text" id="searchSite" onkeyup="renderSites()" placeholder="🔍 බිල් අංකය, නම හෝ සයිට් එක සොයන්න...">
     </div>
     <div id="sitesContainer"></div>
+  </div>
+
+  <div id="returnQtyModal" class="modal-overlay hidden no-print">
+    <div class="modal-box">
+      <h3 style="color:#0f172a; margin-bottom:8px;">🔄 උපකරණ ආපසු ගැනීම</h3>
+      <p id="retModalItemName" style="font-weight:bold; color:#2563eb; margin-bottom:4px;"></p>
+      <p id="retModalAvailInfo" style="font-size:13px; color:#64748b; margin-bottom:12px;"></p>
+      <div class="form-group">
+        <label>ආපසු දෙන ප්‍රමාණය:</label>
+        <input type="number" id="retModalQtyInput" min="1">
+      </div>
+      <button onclick="confirmReturnItem()" class="btn btn-green" style="width:100%; padding:14px; font-size:16px;">✅ බිල්පත සාදන්න</button>
+      <button onclick="closeReturnModal()" class="btn" style="background:#e2e8f0; color:#1e293b; margin-top:10px;">අවලංගු කරන්න</button>
+    </div>
   </div>
 
   <div id="billModal" class="modal-overlay hidden no-print">
@@ -137,6 +154,7 @@
       <button onclick="closeModal()" class="btn" style="background: #e2e8f0; color: #1e293b; margin-top: 10px;">වසන්න (Close)</button>
     </div>
   </div>
+
 
   <script type="module">
     const BASE_URL = "https://www." + "gstatic" + ".com/firebasejs/10.12.2/";
@@ -362,13 +380,40 @@
         </div>`).join('') || '<p style="text-align:center; color:#64748b; padding:20px;">සක්‍රීය බිල්පත් නොමැත.</p>';
     }
 
-    window.returnItem = async function(rentalId, itemIdx) {
+       let pendingReturn = null;
+    let lastReceiptHtml = "";
+
+    window.returnItem = function(rentalId, itemIdx) {
       const rental = appData.rentals.find(r => r.id === rentalId);
       const item = rental.items[itemIdx];
-      const retQtyStr = prompt(`"${item.name}" ආපසු දෙන ප්‍රමාණය කීයද?\n(දැනට ළඟ ඇති ප්‍රමාණය: ${item.remainingQty})`, item.remainingQty);
-      if (retQtyStr === null) return;
-      const retQty = parseInt(retQtyStr);
-      if (!retQty || retQty <= 0 || retQty > item.remainingQty) return alert("වැරදි ප්‍රමාණයකි!");
+      pendingReturn = { rentalId, itemIdx };
+      document.getElementById('retModalItemName').innerText = item.name;
+      document.getElementById('retModalAvailInfo').innerText = `දැනට වැඩබිමේ ඉතිරි ප්‍රමාණය: ${item.remainingQty} (දිනකට රු. ${item.dailyRate})`;
+      const inp = document.getElementById('retModalQtyInput');
+      inp.value = item.remainingQty;
+      inp.max = item.remainingQty;
+      document.getElementById('returnQtyModal').classList.remove('hidden');
+      history.pushState({ modal: true }, "");
+    }
+
+    window.closeReturnModal = function() {
+      document.getElementById('returnQtyModal').classList.add('hidden');
+      pendingReturn = null;
+    }
+
+    window.confirmReturnItem = async function() {
+      if (!pendingReturn) return;
+      const { rentalId, itemIdx } = pendingReturn;
+      const rental = appData.rentals.find(r => r.id === rentalId);
+      const item = rental.items[itemIdx];
+      const retQty = parseInt(document.getElementById('retModalQtyInput').value);
+
+      if (!retQty || retQty <= 0 || retQty > item.remainingQty) {
+        return alert("නිවැරදි ප්‍රමාණයක් ඇතුළත් කරන්න!");
+      }
+
+      document.getElementById('returnQtyModal').classList.add('hidden');
+      pendingReturn = null;
 
       const days = calcDays(item.issuedDate);
       const billAmount = retQty * item.dailyRate * days;
@@ -416,19 +461,32 @@
     }
 
     function showReceiptModal(title, htmlContent) {
+      lastReceiptHtml = htmlContent;
+      document.getElementById('btnReopenLastBill').classList.remove('hidden');
       document.getElementById('modalTitle').innerText = "✅ " + title;
       document.getElementById('receiptPrintArea').innerHTML = htmlContent;
+      document.getElementById('billModal').classList.remove('hidden');
+      history.pushState({ modal: true }, "");
+    }
+
+    window.reopenLastBill = function() {
+      if (!lastReceiptHtml) return;
+      document.getElementById('receiptPrintArea').innerHTML = lastReceiptHtml;
       document.getElementById('billModal').classList.remove('hidden');
     }
 
     window.closeModal = function() { document.getElementById('billModal').classList.add('hidden'); }
 
+    window.addEventListener('popstate', function() {
+      document.getElementById('returnQtyModal').classList.add('hidden');
+      document.getElementById('billModal').classList.add('hidden');
+    });
+
     document.getElementById('btnSendWA').onclick = function() {
       let phone = lastCustomerPhone.replace(/\D/g, '');
       if (phone.startsWith('0')) phone = '94' + phone.substring(1);
       const waBase = "https://wa" + ".me/";
-const waUrl = phone ? `${waBase}${phone}?text=${encodeURIComponent(lastWhatsAppText)}` : `${waBase}?text=${encodeURIComponent(lastWhatsAppText)}`;
-
+      const waUrl = phone ? `${waBase}${phone}?text=${encodeURIComponent(lastWhatsAppText)}` : `${waBase}?text=${encodeURIComponent(lastWhatsAppText)}`;
       window.open(waUrl, '_blank');
     };
 
