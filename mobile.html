@@ -144,16 +144,15 @@
     </div>
   </div>
 
-  <div id="billModal" class="modal-overlay hidden no-print">
-    <div class="modal-box">
-      <h3 id="modalTitle" style="text-align: center; color: #059669; margin-bottom: 6px;">✅ සාර්ථකයි!</h3>
-      <div id="receiptPrintArea" class="bill-summary-box"></div>
-      <p style="font-size: 12px; color: #64748b; text-align: center; margin-top: 8px;">අවශ්‍ය නම් පමණක් පහත විකල්ප භාවිතා කරන්න:</p>
-      <button id="btnSendWA" class="btn btn-wa">🟢 WhatsApp මගින් බිල යවන්න</button>
-      <button onclick="window.print()" class="btn btn-print">🖨️ Print කරන්න (Bluetooth / PDF)</button>
-      <button onclick="closeModal()" class="btn" style="background: #e2e8f0; color: #1e293b; margin-top: 10px;">වසන්න (Close)</button>
-    </div>
+  <div id="billModal" class="card hidden no-print" style="border: 2px solid #059669; margin: 14px auto; max-width: 600px;">
+    <h3 id="modalTitle" style="text-align: center; color: #059669; margin-bottom: 6px;">✅ සාර්ථකයි!</h3>
+    <div id="receiptPrintArea" class="bill-summary-box"></div>
+    <p style="font-size: 12px; color: #64748b; text-align: center; margin-top: 8px;">අවශ්‍ය නම් පමණක් පහත විකල්ප භාවිතා කරන්න:</p>
+    <button id="btnSendWA" class="btn btn-wa">🟢 WhatsApp මගින් බිල යවන්න</button>
+    <button onclick="window.print()" class="btn btn-print">🖨️ Print කරන්න (Bluetooth / PDF)</button>
+    <button onclick="closeModal()" class="btn" style="background: #e2e8f0; color: #1e293b; margin-top: 10px;">වසන්න (Close)</button>
   </div>
+
 
 
   <script type="module">
@@ -460,13 +459,14 @@
       showReceiptModal("බිල්පත සකස් කරන ලදී!", receiptHtml);
     }
 
-    function showReceiptModal(title, htmlContent) {
+       function showReceiptModal(title, htmlContent) {
+      if (document.activeElement) document.activeElement.blur();
       lastReceiptHtml = htmlContent;
       document.getElementById('btnReopenLastBill').classList.remove('hidden');
       document.getElementById('modalTitle').innerText = "✅ " + title;
       document.getElementById('receiptPrintArea').innerHTML = htmlContent;
       document.getElementById('billModal').classList.remove('hidden');
-      history.pushState({ modal: true }, "");
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     window.reopenLastBill = function() {
