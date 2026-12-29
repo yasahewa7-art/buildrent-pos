@@ -85,17 +85,16 @@
         <div class="form-group"><label>ජාතික හැඳුනුම්පත් අංකය (NIC)</label><input type="text" id="custNic" placeholder="198512345678"></div>
         <div class="form-group"><label>වැඩබිමේ නම (Site Name) *</label><input type="text" id="siteName" placeholder="උදා: මාතර රෝහල් සයිට් එක"></div>
       </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-        <div class="form-group">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end;">
+        <div class="form-group" style="margin-bottom: 0;">
           <label>නිකුත් කරන දිනය</label>
           <input type="date" id="issueDate">
         </div>
-        <div class="form-group">
-          <label id="depositLabel">ඇප තැන්පතුව (Deposit)</label>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label id="depositLabel">Deposit (රු.)</label>
           <input type="number" id="depositAmt" value="0" min="0">
         </div>
       </div>
-    </div>
 
     <div class="card">
       <h3 style="font-size: 16px; margin-bottom: 10px;">🛠️ උපකරණ තෝරන්න</h3>
@@ -205,7 +204,7 @@
       document.getElementById('mode-existing').classList.toggle('active', mode === 'EXISTING');
       document.getElementById('newCustomerBox').classList.toggle('hidden', mode !== 'NEW');
       document.getElementById('existingBillBox').classList.toggle('hidden', mode !== 'EXISTING');
-      document.getElementById('depositLabel').innerText = mode === 'NEW' ? "ඇප තැන්පතුව (Deposit)" : "අමතර Deposit (ඇත්නම්)";
+          document.getElementById('depositLabel').innerText = mode === 'NEW' ? "Deposit (රු.)" : "අමතර Deposit";
       document.getElementById('depositAmt').value = "0";
       if (mode === 'EXISTING') populateExistingBills();
     }
