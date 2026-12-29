@@ -477,11 +477,7 @@
 
     window.closeModal = function() { document.getElementById('billModal').classList.add('hidden'); }
 
-    window.addEventListener('popstate', function() {
-      document.getElementById('returnQtyModal').classList.add('hidden');
-      document.getElementById('billModal').classList.add('hidden');
-    });
-
+    
     document.getElementById('btnSendWA').onclick = function() {
       let phone = lastCustomerPhone.replace(/\D/g, '');
       if (phone.startsWith('0')) phone = '94' + phone.substring(1);
