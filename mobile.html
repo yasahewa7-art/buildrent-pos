@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Thulhiriya Construction - Mobile POS</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', 'Nirmala UI', sans-serif; }
+    body { background-color: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
+    header { background-color: #0f172a; color: white; padding: 14px 16px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    header h1 { color: #fbbf24; font-size: 17px; }
+    .sync-badge { font-size: 11px; padding: 3px 8px; border-radius: 12px; background: #1e293b; border: 1px solid #475569; }
+    .nav-tabs { display: grid; grid-template-columns: 1fr 1fr; background: white; border-bottom: 2px solid #e2e8f0; position: sticky; top: 52px; z-index: 99; }
+    .tab-btn { padding: 14px 8px; border: none; background: none; font-size: 15px; font-weight: bold; color: #64748b; border-bottom: 3px solid transparent; cursor: pointer; }
+    .tab-btn.active { color: #2563eb; border-bottom-color: #2563eb; background: #eff6ff; }
+    .container { padding: 14px; max-width: 600px; margin: auto; }
+    .card { background: white; padding: 16px; border-radius: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.06); margin-bottom: 16px; }
+    .hidden { display: none !important; }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #e2e8f0; padding: 4px; border-radius: 10px; margin-bottom: 16px; }
+    .mode-btn { padding: 10px; border: none; border-radius: 8px; font-weight: bold; font-size: 13px; background: transparent; color: #475569; cursor: pointer; }
+    .mode-btn.active { background: white; color: #0f172a; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; color: #334155; }
+    input, select { width: 100%; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 16px; background: #fff; outline: none; }
+    input:focus, select:focus { border-color: #2563eb; }
+    .stock-banner { background: #ecfdf5; border: 1.5px solid #10b981; color: #065f46; padding: 10px 14px; border-radius: 10px; margin: 10px 0; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+    .stock-banner.low { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+    .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; }
+    .btn-dark { background: #1e293b; color: white; margin-top: 8px; }
+    .btn-blue { background: #2563eb; color: white; margin-top: 14px; box-shadow: 0 4px 6px rgba(37,99,235,0.25); }
+    .btn-green { background: #059669; color: white; padding: 8px 12px; font-size: 13px; width: auto; }
+    .btn-wa { background: #16a34a; color: white; margin-top: 10px; }
+    .btn-print { background: #334155; color: white; margin-top: 10px; }
+    .btn-sm-red { background: #fee2e2; color: #dc2626; border: none; padding: 6px 10px; border-radius: 6px; font-weight: bold; font-size: 13px; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 8px; }
+    .cart-item-info { font-size: 14px; }
+    .cart-item-sub { font-size: 12px; color: #64748b; }
+    .site-card { border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-bottom: 14px; background: #fff; }
+    .site-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 10px; }
+    .bill-tag { background: #dbeafe; color: #1e40af; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; }
+    .deposit-tag { background: #d1fae5; color: #065f46; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; }
+    .rental-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed #e2e8f0; }
+    .rental-row:last-child { border-bottom: none; }
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15,23,42,0.75); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal-box { background: white; width: 100%; max-width: 450px; border-radius: 16px; padding: 20px; max-height: 90vh; overflow-y: auto; }
+    .bill-summary-box { background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px; border-radius: 10px; margin: 12px 0; font-size: 14px; line-height: 1.7; }
+    @media print {
+      @page { margin: 4mm; }
+      body * { visibility: hidden; }
+      #receiptPrintArea, #receiptPrintArea * { visibility: visible; }
+      #receiptPrintArea { position: absolute; left: 0; top: 0; width: 100%; font-size: 13px; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header class="no-print">
+    <div class="header-top">
+      <h1>Thulhiriya Construction</h1>
+      <span id="syncStatus" class="sync-badge">🟡 සම්බන්ධ වෙමින්...</span>
+    </div>
+  </header>
+  <div class="nav-tabs no-print">
+    <button id="tab-issue" class="tab-btn active" onclick="switchTab('issue')">➕ බඩු නිකුත් කිරීම</button>
+    <button id="tab-return" class="tab-btn" onclick="switchTab('return')">🔄 ආපසු ගැනීම / බිල්</button>
+  </div>
+  <div id="sec-issue" class="container no-print">
+    <div class="card">
+      <div class="mode-switch">
+        <button id="mode-new" class="mode-btn active" onclick="setIssueMode('NEW')">🆕 නව බිල්පතක්</button>
+        <button id="mode-existing" class="mode-btn" onclick="setIssueMode('EXISTING')">📝 පවතින බිලකට</button>
+      </div>
+      <div id="existingBillBox" class="hidden">
+        <div class="form-group">
+          <label>පවතින බිල් අංකය / වැඩබිම තෝරන්න:</label>
+          <select id="existingBillSelect" onchange="onSelectExistingBill()">
+            <option value="">-- තෝරන්න --</option>
+          </select>
+        </div>
+        <div id="existingBillInfo" style="background:#eff6ff; padding:10px; border-radius:8px; font-size:13px; margin-bottom:12px; color:#1e3a8a;"></div>
+      </div>
+      <div id="newCustomerBox">
+        <div class="form-group"><label>පාරිභෝගිකයාගේ නම *</label><input type="text" id="custName" placeholder="උදා: කමල් පෙරේරා"></div>
+        <div class="form-group"><label>දුරකථන අංකය (WhatsApp සඳහා)</label><input type="tel" id="custPhone" placeholder="0771234567"></div>
+        <div class="form-group"><label>ජාතික හැඳුනුම්පත් අංකය (NIC)</label><input type="text" id="custNic" placeholder="198512345678"></div>
+        <div class="form-group"><label>වැඩබිමේ නම (Site Name) *</label><input type="text" id="siteName" placeholder="උදා: මාතර රෝහල් සයිට් එක"></div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="form-group">
+          <label>නිකුත් කරන දිනය</label>
+          <input type="date" id="issueDate">
+        </div>
+        <div class="form-group">
+          <label id="depositLabel">ඇප තැන්පතුව (Deposit)</label>
+          <input type="number" id="depositAmt" value="0" min="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size: 16px; margin-bottom: 10px;">🛠️ උපකරණ තෝරන්න</h3>
+      <div class="form-group">
+        <select id="issueEqSelect" onchange="updateStockDisplay()"></select>
+      </div>
+      <div id="stockBanner" class="stock-banner">
+        <span>ගබඩාවේ දැනට ඉතිරි ප්‍රමාණය:</span>
+        <span id="availableStockVal" style="font-size: 18px;">0</span>
+      </div>
+      <div class="form-group">
+        <label>නිකුත් කරන ප්‍රමාණය:</label>
+        <input type="number" id="issueQty" placeholder="ප්‍රමාණය ඇතුළත් කරන්න" min="1">
+      </div>
+      <button onclick="addItemToCart()" class="btn btn-dark">+ ලැයිස්තුවට එක් කරන්න</button>
+
+      <div id="cartSection" style="margin-top: 16px;" class="hidden">
+        <h4 style="font-size: 14px; margin-bottom: 8px; color: #334155;">එක් කරන ලද උපකරණ (<span id="cartCount">0</span>):</h4>
+        <div id="cartList"></div>
+      </div>
+
+      <button onclick="submitRental()" class="btn btn-blue">✅ බඩු නිකුත් කර සුරකින්න</button>
+    </div>
+  </div>
+
+  <div id="sec-return" class="container hidden no-print">
+    <div class="form-group">
+      <input type="text" id="searchSite" onkeyup="renderSites()" placeholder="🔍 බිල් අංකය, නම හෝ සයිට් එක සොයන්න...">
+    </div>
+    <div id="sitesContainer"></div>
+  </div>
+
+  <div id="billModal" class="modal-overlay hidden no-print">
+    <div class="modal-box">
+      <h3 id="modalTitle" style="text-align: center; color: #059669; margin-bottom: 6px;">✅ සාර්ථකයි!</h3>
+      <div id="receiptPrintArea" class="bill-summary-box"></div>
+      <p style="font-size: 12px; color: #64748b; text-align: center; margin-top: 8px;">අවශ්‍ය නම් පමණක් පහත විකල්ප භාවිතා කරන්න:</p>
+      <button id="btnSendWA" class="btn btn-wa">🟢 WhatsApp මගින් බිල යවන්න</button>
+      <button onclick="window.print()" class="btn btn-print">🖨️ Print කරන්න (Bluetooth / PDF)</button>
+      <button onclick="closeModal()" class="btn" style="background: #e2e8f0; color: #1e293b; margin-top: 10px;">වසන්න (Close)</button>
+    </div>
+  </div>
+
+  <script type="module">
+    const BASE_URL = "https://www." + "gstatic" + ".com/firebasejs/10.12.2/";
+    const { initializeApp } = await import(BASE_URL + "firebase-app.js");
+    const { getFirestore, doc, setDoc, onSnapshot } = await import(BASE_URL + "firebase-firestore.js");
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDccExred0gbP53zuzXUKn86l70esyrhHBU",
+      authDomain: "buildrent-pos." + "firebaseapp.com",
+      projectId: "buildrent-pos",
+      storageBucket: "buildrent-pos.firebasestorage.app",
+      messagingSenderId: "416890585995",
+      appId: "1:416890585995:web:fb41a5cc224db62083e58e",
+      measurementId: "G-ZQHJ7FWWR6"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const dataDocRef = doc(db, "pos_system", "main_data");
+
+    let appData = { equipment: [], rentals: [], totalBilled: 0 };
+    let currentCart = [];
+    let issueMode = 'NEW';
+    let lastWhatsAppText = "";
+    let lastCustomerPhone = "";
+
+    document.getElementById('issueDate').valueAsDate = new Date();
+
+    onSnapshot(dataDocRef, (docSnap) => {
+      const badge = document.getElementById('syncStatus');
+      if (docSnap.exists()) {
+        appData = docSnap.data();
+        if (!appData.equipment) appData.equipment = [];
+        if (!appData.rentals) appData.rentals = [];
+        if (!appData.totalBilled) appData.totalBilled = 0;
+        badge.innerHTML = "🟢 Online";
+        badge.style.color = "#4ade80";
+        refreshUI();
+      }
+    }, () => {
+      document.getElementById('syncStatus').innerHTML = "🔴 Offline";
+    });
+    async function saveAppData() {
+      const badge = document.getElementById('syncStatus');
+      badge.innerHTML = "🟡 Saving...";
+      try {
+        await setDoc(dataDocRef, appData);
+        badge.innerHTML = "🟢 Saved";
+      } catch (e) {
+        alert("දත්ත Save වීමේ දෝෂයකි! අන්තර්ජාලය පරීක්ෂා කරන්න.");
+      }
+    }
+
+    window.switchTab = function(tab) {
+      document.getElementById('sec-issue').classList.toggle('hidden', tab !== 'issue');
+      document.getElementById('sec-return').classList.toggle('hidden', tab !== 'return');
+      document.getElementById('tab-issue').classList.toggle('active', tab === 'issue');
+      document.getElementById('tab-return').classList.toggle('active', tab === 'return');
+      if (tab === 'return') renderSites();
+    }
+
+    window.setIssueMode = function(mode) {
+      issueMode = mode;
+      document.getElementById('mode-new').classList.toggle('active', mode === 'NEW');
+      document.getElementById('mode-existing').classList.toggle('active', mode === 'EXISTING');
+      document.getElementById('newCustomerBox').classList.toggle('hidden', mode !== 'NEW');
+      document.getElementById('existingBillBox').classList.toggle('hidden', mode !== 'EXISTING');
+      document.getElementById('depositLabel').innerText = mode === 'NEW' ? "ඇප තැන්පතුව (Deposit)" : "අමතර Deposit (ඇත්නම්)";
+      document.getElementById('depositAmt').value = "0";
+      if (mode === 'EXISTING') populateExistingBills();
+    }
+
+    function populateExistingBills() {
+      const activeRentals = appData.rentals.filter(r => r.status === "ACTIVE");
+      const sel = document.getElementById('existingBillSelect');
+      sel.innerHTML = `<option value="">-- පවතින බිල් අංකය තෝරන්න --</option>` + 
+        activeRentals.map(r => `<option value="${r.id}">${r.id} - ${r.siteName} (${r.custName})</option>`).join('');
+      onSelectExistingBill();
+    }
+
+    window.onSelectExistingBill = function() {
+      const id = document.getElementById('existingBillSelect').value;
+      const infoBox = document.getElementById('existingBillInfo');
+      if (!id) { infoBox.innerHTML = "කරුණාකර ඉහතින් බිල් අංකයක් තෝරන්න."; return; }
+      const r = appData.rentals.find(x => x.id === id);
+      if (r) {
+        infoBox.innerHTML = `<b>පාරිභෝගිකයා:</b> ${r.custName} (${r.custPhone || '-'})<br>
+          <b>වැඩබිම:</b> ${r.siteName}<br>
+          <b>දැනට පවතින Deposit මුදල:</b> රු. ${(r.depositAmt || 0).toLocaleString()}`;
+      }
+    }
+
+    window.updateStockDisplay = function() {
+      const eqId = document.getElementById('issueEqSelect').value;
+      const eq = appData.equipment.find(e => e.id === eqId);
+      const banner = document.getElementById('stockBanner');
+      const valEl = document.getElementById('availableStockVal');
+      if (eq) {
+        const inCart = currentCart.find(c => c.eqId === eqId);
+        const realAvail = eq.availableQty - (inCart ? inCart.qty : 0);
+        valEl.innerText = realAvail + " (දිනකට රු. " + eq.dailyRate + ")";
+        banner.classList.toggle('low', realAvail <= 0);
+      }
+    }
+
+    window.addItemToCart = function() {
+      const eqId = document.getElementById('issueEqSelect').value;
+      const qty = parseInt(document.getElementById('issueQty').value);
+      const eq = appData.equipment.find(e => e.id === eqId);
+      if (!eq || !qty || qty <= 0) return alert("නිවැරදි ප්‍රමාණයක් ඇතුළත් කරන්න!");
+
+      const existingInCart = currentCart.find(c => c.eqId === eqId);
+      const alreadyAdded = existingInCart ? existingInCart.qty : 0;
+      if (qty + alreadyAdded > eq.availableQty) {
+        return alert(`ගබඩාවේ ප්‍රමාණය මදි! දැනට ඉතිරිව ඇත්තේ ${eq.availableQty - alreadyAdded} ක් පමණි.`);
+      }
+
+      if (existingInCart) existingInCart.qty += qty;
+      else currentCart.push({ eqId: eq.id, name: eq.name, qty, dailyRate: eq.dailyRate });
+
+      document.getElementById('issueQty').value = '';
+      renderCart();
+      updateStockDisplay();
+    }
+
+    window.removeFromCart = function(idx) {
+      currentCart.splice(idx, 1);
+      renderCart();
+      updateStockDisplay();
+    }
+
+    function renderCart() {
+      const sec = document.getElementById('cartSection');
+      const list = document.getElementById('cartList');
+      document.getElementById('cartCount').innerText = currentCart.length;
+      if (currentCart.length === 0) { sec.classList.add('hidden'); return; }
+      sec.classList.remove('hidden');
+      list.innerHTML = currentCart.map((item, idx) => `
+        <div class="cart-item">
+          <div class="cart-item-info">
+            <b>${item.name}</b> — <span style="color:#2563eb;font-weight:bold;">ප්‍රමාණය: ${item.qty}</span>
+            <div class="cart-item-sub">දෛනික කුලිය: රු. ${item.dailyRate} × ${item.qty} = රු. ${item.dailyRate * item.qty}</div>
+          </div>
+          <button onclick="removeFromCart(${idx})" class="btn-sm-red">ඉවත්</button>
+        </div>`).join('');
+    }
+    window.submitRental = async function() {
+      if (currentCart.length === 0) return alert("කරුණාකර උපකරණ එකතු කරන්න!");
+      const issueDate = document.getElementById('issueDate').value;
+      const extraDeposit = parseFloat(document.getElementById('depositAmt').value) || 0;
+      let targetRental = null;
+
+      if (issueMode === 'NEW') {
+        const custName = document.getElementById('custName').value.trim();
+        const custPhone = document.getElementById('custPhone').value.trim();
+        const custNic = document.getElementById('custNic').value.trim();
+        const siteName = document.getElementById('siteName').value.trim();
+        if (!custName || !siteName) return alert("පාරිභෝගිකයාගේ නම සහ වැඩබිම ඇතුළත් කරන්න!");
+
+        const orderId = "RNT-" + Date.now().toString().slice(-5);
+        const itemsCopy = currentCart.map(c => ({ ...c, remainingQty: c.qty, issuedDate: issueDate }));
+        targetRental = { id: orderId, custName, custPhone, custNic, siteName, depositAmt: extraDeposit, status: "ACTIVE", items: itemsCopy };
+        appData.rentals.push(targetRental);
+      } else {
+        const existingId = document.getElementById('existingBillSelect').value;
+        if (!existingId) return alert("කරුණාකර පවතින බිල් අංකය තෝරන්න!");
+        targetRental = appData.rentals.find(r => r.id === existingId);
+        if (!targetRental) return alert("බිල් අංකය හමු නොවීය!");
+
+        currentCart.forEach(c => targetRental.items.push({ ...c, remainingQty: c.qty, issuedDate: issueDate }));
+        targetRental.depositAmt = (targetRental.depositAmt || 0) + extraDeposit;
+      }
+
+      currentCart.forEach(item => {
+        const eq = appData.equipment.find(e => e.id === item.eqId);
+        if (eq) eq.availableQty -= item.qty;
+      });
+
+      const itemsLines = currentCart.map(i => `• ${i.name} × ${i.qty} (රු.${i.dailyRate}/දින)`).join('<br>');
+      const waItemsLines = currentCart.map(i => `- ${i.name} x ${i.qty}`).join('\n');
+
+      const receiptHtml = `<div style="text-align:center; border-bottom:1px dashed #64748b; padding-bottom:6px; margin-bottom:8px;">
+          <b>Thulhiriya Construction (Pvt) Ltd</b><br><small>බඩු නිකුත් කිරීමේ කුවිතාන්සිය</small></div>
+        <b>බිල් අංකය:</b> ${targetRental.id}<br><b>දිනය:</b> ${issueDate}<br>
+        <b>පාරිභෝගිකයා:</b> ${targetRental.custName}<br><b>වැඩබිම:</b> ${targetRental.siteName}<br>
+        <hr style="margin:6px 0; border:0; border-top:1px dashed #94a3b8;">
+        <b>නිකුත් කළ උපකරණ:</b><br>${itemsLines}<br>
+        <hr style="margin:6px 0; border:0; border-top:1px dashed #94a3b8;">
+        <b>මුළු Deposit ශේෂය:</b> රු. ${targetRental.depositAmt.toLocaleString()}`;
+
+      lastCustomerPhone = targetRental.custPhone || "";
+      lastWhatsAppText = `*Thulhiriya Construction (Pvt) Ltd*\nබඩු නිකුත් කිරීමේ විස්තර\n\nබිල් අංකය: *${targetRental.id}*\nදිනය: ${issueDate}\nවැඩබිම: ${targetRental.siteName}\n\n*නිකුත් කළ උපකරණ:*\n${waItemsLines}\n\nමුළු Deposit ශේෂය: රු. ${targetRental.depositAmt.toLocaleString()}\nස්තූතියි!`;
+
+      currentCart = [];
+      ['custName','custPhone','custNic','siteName'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('depositAmt').value = '0';
+      renderCart();
+      await saveAppData();
+      showReceiptModal("බඩු සාර්ථකව නිකුත් කරන ලදී!", receiptHtml);
+    }
+
+    function calcDays(dateStr) {
+      const diff = Math.ceil(Math.abs(new Date() - new Date(dateStr)) / (1000 * 60 * 60 * 24));
+      return diff === 0 ? 1 : diff;
+    }
+
+    window.renderSites = function() {
+      const q = document.getElementById('searchSite').value.toLowerCase();
+      const active = appData.rentals.filter(r => r.status === "ACTIVE" && (r.id.toLowerCase().includes(q) || r.siteName.toLowerCase().includes(q) || r.custName.toLowerCase().includes(q)));
+      document.getElementById('sitesContainer').innerHTML = active.map(r => `
+        <div class="site-card">
+          <div class="site-header">
+            <div><span class="bill-tag">${r.id}</span><div style="font-weight:bold; font-size:16px; margin-top:4px;">${r.siteName}</div>
+              <div style="font-size:13px; color:#475569;">${r.custName} (${r.custPhone || 'දුරකථන නැත'})</div></div>
+            <span class="deposit-tag">Deposit: රු. ${(r.depositAmt || 0).toLocaleString()}</span>
+          </div>
+          ${r.items.map((item, idx) => item.remainingQty > 0 ? `
+            <div class="rental-row">
+              <div><div style="font-weight:bold; font-size:14px;">${item.name}</div>
+                <div style="font-size:12px; color:#64748b;">දිනය: ${item.issuedDate} (දින ${calcDays(item.issuedDate)}) | <b style="color:#2563eb;">ඉතිරි: ${item.remainingQty}</b></div></div>
+              <button onclick="returnItem('${r.id}', ${idx})" class="btn-green" style="border:none; border-radius:8px; font-weight:bold;">ආපසු ගන්න</button>
+            </div>` : '').join('')}
+        </div>`).join('') || '<p style="text-align:center; color:#64748b; padding:20px;">සක්‍රීය බිල්පත් නොමැත.</p>';
+    }
+
+    window.returnItem = async function(rentalId, itemIdx) {
+      const rental = appData.rentals.find(r => r.id === rentalId);
+      const item = rental.items[itemIdx];
+      const retQtyStr = prompt(`"${item.name}" ආපසු දෙන ප්‍රමාණය කීයද?\n(දැනට ළඟ ඇති ප්‍රමාණය: ${item.remainingQty})`, item.remainingQty);
+      if (retQtyStr === null) return;
+      const retQty = parseInt(retQtyStr);
+      if (!retQty || retQty <= 0 || retQty > item.remainingQty) return alert("වැරදි ප්‍රමාණයකි!");
+
+      const days = calcDays(item.issuedDate);
+      const billAmount = retQty * item.dailyRate * days;
+      const eq = appData.equipment.find(e => e.id === item.eqId);
+      if (eq) eq.availableQty += retQty;
+
+      const prevDeposit = rental.depositAmt || 0;
+      let deducted = 0, remDeposit = 0, balanceDue = 0;
+      if (prevDeposit >= billAmount) { deducted = billAmount; remDeposit = prevDeposit - billAmount; }
+      else { deducted = prevDeposit; balanceDue = billAmount - prevDeposit; }
+
+      rental.depositAmt = remDeposit;
+      item.remainingQty -= retQty;
+      appData.totalBilled = (appData.totalBilled || 0) + billAmount;
+
+      const isAllReturned = rental.items.every(i => i.remainingQty === 0);
+      if (isAllReturned) rental.status = "COMPLETED";
+
+      await saveAppData();
+      renderSites();
+
+      const statusLine = balanceDue > 0
+        ? `<div style="color:#dc2626; font-size:16px; font-weight:bold; margin-top:6px;">ගෙවිය යුතු ඉතිරි මුදල: රු. ${balanceDue.toLocaleString()}</div>`
+        : `<div style="color:#059669; font-size:16px; font-weight:bold; margin-top:6px;">${isAllReturned ? 'ආපසු දිය යුතු Deposit:' : 'ඉතිරි Deposit ශේෂය:'} රු. ${remDeposit.toLocaleString()}</div>`;
+
+      const receiptHtml = `<div style="text-align:center; border-bottom:1px dashed #64748b; padding-bottom:6px; margin-bottom:8px;">
+          <b>Thulhiriya Construction (Pvt) Ltd</b><br><small>කුලී බිල්පත (Settlement Bill)</small></div>
+        <b>බිල් අංකය:</b> ${rental.id}<br><b>පාරිභෝගිකයා:</b> ${rental.custName}<br>
+        <b>වැඩබිම:</b> ${rental.siteName}<br><b>දිනය:</b> ${new Date().toLocaleDateString('si-LK')}<br>
+        <hr style="margin:6px 0; border:0; border-top:1px dashed #94a3b8;">
+        <b>උපකරණය:</b> ${item.name} (${retQty} × දින ${days} × රු. ${item.dailyRate})<br>
+        <hr style="margin:6px 0; border:0; border-top:1px dashed #94a3b8;">
+        <div>මුළු කුලිය: <b>රු. ${billAmount.toLocaleString()}</b></div>
+        <div>තිබූ Deposit: රු. ${prevDeposit.toLocaleString()}</div>
+        <div style="color:#b45309;">Deposit අඩු කළ මුදල: - රු. ${deducted.toLocaleString()}</div>${statusLine}`;
+
+      const waBalanceLine = balanceDue > 0
+        ? `*ගෙවිය යුතු ඉතිරි මුදල: රු. ${balanceDue.toLocaleString()}*`
+        : `*${isAllReturned ? 'ආපසු දිය යුතු Deposit' : 'ඉතිරි Deposit ශේෂය'}: රු. ${remDeposit.toLocaleString()}*`;
+
+      lastCustomerPhone = rental.custPhone || "";
+      lastWhatsAppText = `*Thulhiriya Construction (Pvt) Ltd*\nකුලී බිල්පත\n\nබිල් අංකය: *${rental.id}*\nවැඩබිම: ${rental.siteName}\nඋපකරණය: ${item.name} (${retQty} × දින ${days})\n\nමුළු කුලිය: රු. ${billAmount.toLocaleString()}\nතිබූ Deposit: රු. ${prevDeposit.toLocaleString()}\nDeposit අඩු කළ පසු:\n${waBalanceLine}\n\nස්තූතියි!`;
+
+      showReceiptModal("බිල්පත සකස් කරන ලදී!", receiptHtml);
+    }
+
+    function showReceiptModal(title, htmlContent) {
+      document.getElementById('modalTitle').innerText = "✅ " + title;
+      document.getElementById('receiptPrintArea').innerHTML = htmlContent;
+      document.getElementById('billModal').classList.remove('hidden');
+    }
+
+    window.closeModal = function() { document.getElementById('billModal').classList.add('hidden'); }
+
+    document.getElementById('btnSendWA').onclick = function() {
+      let phone = lastCustomerPhone.replace(/\D/g, '');
+      if (phone.startsWith('0')) phone = '94' + phone.substring(1);
+      const waBase = "https://wa" + ".me/";
+const waUrl = phone ? `${waBase}${phone}?text=${encodeURIComponent(lastWhatsAppText)}` : `${waBase}?text=${encodeURIComponent(lastWhatsAppText)}`;
+
+      window.open(waUrl, '_blank');
+    };
+
+    function refreshUI() {
+      const sel = document.getElementById('issueEqSelect');
+      const currentVal = sel.value;
+      sel.innerHTML = appData.equipment.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+      if (currentVal) sel.value = currentVal;
+      updateStockDisplay();
+      if (issueMode === 'EXISTING') populateExistingBills();
+      renderSites();
+    }
+  </script>
+</body>
+</html>
